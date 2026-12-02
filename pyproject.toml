@@ -4,10 +4,10 @@ build-backend = "hatchling.build"
 
 [project]
 name = "geowebcollector"
-version = "0.1.0a1"
-description = "Independent rights-gated Playwright HTML extraction"
+version = "0.2.0"
+description = "Rights-gated web acquisition and offline HTML extraction"
 requires-python = ">=3.12,<4"
-dependencies = ["pydantic>=2.14,<3", "playwright==1.65.0"]
+dependencies = ["pydantic>=2.14,<3", "playwright==1.65.0", "httpx>=0.28,<1"]
 
 [project.optional-dependencies]
 test = ["pytest>=9,<10"]
