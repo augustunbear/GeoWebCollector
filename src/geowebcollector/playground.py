@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .browser import BrowserExtractor, HtmlDocument
 from .models import Evidence, Rights, Permission, Quality, RequestContext
+from .playground_acquisition import FirecrawlPlayground, response_json
 
 SAMPLE = '<!doctype html><html><h1>示例咖啡馆</h1><p class="city">纽伦堡</p><p class="menu">咖啡 3 €</p></html>'
 
@@ -101,6 +102,15 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == '/playground.js':
             body = files('geowebcollector').joinpath('playground.js').read_bytes()
             mime = 'text/javascript; charset=utf-8'
+        elif self.path in ('/firecrawl', '/firecrawl.js'):
+            asset = 'firecrawl.html' if self.path == '/firecrawl' else 'firecrawl.js'
+            body = files('geowebcollector').joinpath(asset).read_bytes()
+            mime = 'text/html; charset=utf-8' if asset.endswith('.html') else 'text/javascript; charset=utf-8'
+        elif self.path == '/api/firecrawl':
+            service = getattr(self.server, 'firecrawl', None)
+            state = service.readiness() if service else {'status': 'disabled'}
+            body = response_json(state)
+            mime = 'application/json'
         elif self.path == '/api/operations':
             body = json.dumps({'operations': catalog()}, ensure_ascii=False).encode()
             mime = 'application/json'
@@ -108,6 +118,9 @@ class Handler(BaseHTTPRequestHandler):
         self._headers(200, mime, len(body)); self.wfile.write(body)
     def do_POST(self):
         if not self._local(): self.send_error(403); return
+        if self.path == '/api/firecrawl':
+            self._run_firecrawl()
+            return
         if self.path != '/api/run': self.send_error(404); return
         start = time.monotonic()
         try:
@@ -138,6 +151,24 @@ class Handler(BaseHTTPRequestHandler):
         content = json.dumps(result, ensure_ascii=False).encode()
         self._headers(status, 'application/json', len(content)); self.wfile.write(content)
 
+    def _run_firecrawl(self):
+        if not self.headers.get('Origin'):
+            self.send_error(403)
+            return
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if not 0 < length <= 32000 or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
+                raise ValueError('invalid request')
+            service = getattr(self.server, 'firecrawl', None)
+            raw = self.rfile.read(length)
+            status, result = service.run(raw) if service else (409, {'status': 'disabled'})
+        except (ValueError, TimeoutError):
+            status, result = 400, {'status': 'invalid_input'}
+        body = response_json(result)
+        self._headers(status, 'application/json', len(body))
+        self.wfile.write(body)
+
+
 def main():
     import argparse
     parser = argparse.ArgumentParser()
@@ -145,6 +176,10 @@ def main():
     args = parser.parse_args()
     with ThreadingHTTPServer(('127.0.0.1', args.port), Handler) as server:
         print(f'Collector playground: http://127.0.0.1:{server.server_port}')
-        server.serve_forever()
+        server.firecrawl = FirecrawlPlayground.from_env()
+        try:
+            server.serve_forever()
+        finally:
+            server.firecrawl.close()
 
 if __name__ == '__main__': main()

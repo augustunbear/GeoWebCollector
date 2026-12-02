@@ -55,6 +55,9 @@ class Status(StrEnum):
     invalid_input = "invalid_input"
     conflict = "conflict"
     unknown = "unknown"
+    unauthorized = "unauthorized"
+    timeout = "timeout"
+    budget_exhausted = "budget_exhausted"
 
 
 class Issue(FrozenModel):
@@ -88,6 +91,10 @@ class Permission(StrEnum):
     unknown = "unknown"
 
 
+def _unknown_permission(value: Permission) -> bool:
+    return value == Permission.unknown
+
+
 class Rights(FrozenModel):
     use: Permission = Permission.unknown
     retain: Permission = Permission.unknown
@@ -95,6 +102,9 @@ class Rights(FrozenModel):
     display: Permission = Permission.unknown
     export: Permission = Permission.unknown
     redistribute: Permission = Permission.unknown
+    acquire: Permission = Field(default=Permission.unknown, exclude_if=_unknown_permission)
+    external_process: Permission = Field(default=Permission.unknown, exclude_if=_unknown_permission)
+    ai_process: Permission = Field(default=Permission.unknown, exclude_if=_unknown_permission)
     attribution: str | None = None
     license_url: str | None = None
     source_url: str | None = None
@@ -103,7 +113,7 @@ class Rights(FrozenModel):
 
     def allows(self, action: str, purpose: str) -> bool:
         """Unknown permission or mismatched purpose does not grant use."""
-        if action not in ('use', 'retain', 'cache', 'display', 'export', 'redistribute'):
+        if action not in ('use', 'retain', 'cache', 'display', 'export', 'redistribute', 'acquire', 'external_process', 'ai_process'):
             raise ValueError('unknown permission')
         return getattr(self, action) == Permission.allowed and bool(purpose) and self.permitted_purpose == purpose
 

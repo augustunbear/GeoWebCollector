@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Firecrawl Playground · GeoWebCollector</title>
+  <style>
+    :root { font: 16px/1.5 system-ui, sans-serif; color: #162337; background: #f5f7fa; }
+    * { box-sizing: border-box; }
+    main { max-width: 62rem; margin: 2rem auto; padding: 0 1rem; }
+    section { background: white; border: 1px solid #dce3ed; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
+    label { display: block; margin: .65rem 0; }
+    textarea, select, input:not([type=checkbox]), button { font: inherit; border: 1px solid #bac7d8; border-radius: 8px; padding: .5rem; }
+    textarea { display: block; width: 100%; }
+    button { background: #1559bf; color: white; }
+    button:disabled { opacity: .55; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 25rem; overflow: auto; padding: .75rem; background: #142033; color: #ecf3ff; border-radius: 8px; }
+    summary { cursor: pointer; margin-top: .75rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/">返回离线 HTML Playground</a>
+    <h1>Firecrawl Playground</h1>
+    <p id="firecrawl-config" role="status">正在检查本地配置…</p>
+    <section>
+      <form id="firecrawl-form">
+        <label for="operation">采集能力</label>
+        <select id="operation">
+          <option value="scrape">单页抓取</option>
+          <option value="map">链接发现</option>
+          <option value="crawl">同源有界抓取</option>
+          <option value="batch">批量 URL 抓取</option>
+        </select>
+        <label for="urls">已授权的公开 URL（每行一个，批量抓取支持多行）</label>
+        <textarea id="urls" rows="3" maxlength="16000" required spellcheck="false"></textarea>
+        <label for="purpose">使用目的</label>
+        <input id="purpose" maxlength="128" required value="local-website-audit">
+        <label id="limit-label" hidden>发现或抓取页数上限 <input id="limit" type="number" min="1" max="5" value="1" required></label>
+        <label id="format-label">内容格式
+          <select id="format">
+            <option value="markdown">Markdown</option>
+            <option value="html">Markdown + HTML</option>
+            <option value="json">Markdown + JSON（提取标题）</option>
+            <option value="pdf">PDF 文本（Markdown）</option>
+          </select>
+        </label>
+        <label id="pdf-label" hidden>每份 PDF 页数上限 <input id="pdf-pages" type="number" min="1" max="5" value="1" required></label>
+        <label><input id="consent" type="checkbox" required> 我有权按本次目的抓取这些 URL、允许已配置服务处理并在此显示结果。链接发现和抓取的授权覆盖所填网址的同源站点。输入不含私密信息。</label>
+        <label id="ai-label" hidden><input id="ai-consent" type="checkbox"> 我另行授权所配置的模型服务处理这些公开页面。</label>
+        <button id="submit" disabled>运行真实采集</button>
+      </form>
+    </section>
+    <section>
+      <h2>采集结果</h2>
+      <p id="result-status" role="status">等待采集</p>
+      <details open><summary>Markdown</summary><pre id="result-markdown"></pre></details>
+      <details><summary>JSON 与其他采集数据</summary><pre id="result-json"></pre></details>
+      <details><summary>来源证据</summary><pre id="result-evidence"></pre></details>
+    </section>
+  </main>
+  <script src="/firecrawl.js" defer></script>
+</body>
+</html>
